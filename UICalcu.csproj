@@ -57,22 +57,22 @@
     <Compile Include="Default.aspx.designer.cs">
       <DependentUpon>Default.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Inicio.aspx.cs">
+    <Compile Include="Vistas\Inicio.aspx.cs">
       <DependentUpon>Inicio.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Inicio.aspx.designer.cs">
+    <Compile Include="Vistas\Inicio.aspx.designer.cs">
       <DependentUpon>Inicio.aspx</DependentUpon>
     </Compile>
-    <Compile Include="CrearHistorial.aspx.cs">
+    <Compile Include="Vistas\CrearHistorial.aspx.cs">
       <DependentUpon>CrearHistorial.aspx</DependentUpon>
     </Compile>
-    <Compile Include="CrearHistorial.aspx.designer.cs">
+    <Compile Include="Vistas\CrearHistorial.aspx.designer.cs">
       <DependentUpon>CrearHistorial.aspx</DependentUpon>
     </Compile>
-    <Compile Include="EditarHistorial.aspx.cs">
+    <Compile Include="Vistas\EditarHistorial.aspx.cs">
       <DependentUpon>EditarHistorial.aspx</DependentUpon>
     </Compile>
-    <Compile Include="EditarHistorial.aspx.designer.cs">
+    <Compile Include="Vistas\EditarHistorial.aspx.designer.cs">
       <DependentUpon>EditarHistorial.aspx</DependentUpon>
     </Compile>
   </ItemGroup>
@@ -80,9 +80,9 @@
     <Content Include="Global.asax" />
     <Content Include="Web.config" />
     <Content Include="Default.aspx" />
-    <Content Include="Inicio.aspx" />
-    <Content Include="CrearHistorial.aspx" />
-    <Content Include="EditarHistorial.aspx" />
+    <Content Include="Vistas\Inicio.aspx" />
+    <Content Include="Vistas\CrearHistorial.aspx" />
+    <Content Include="Vistas\EditarHistorial.aspx" />
     <Content Include="Estilos\Estilos.css" />
   </ItemGroup>
   <ItemGroup>

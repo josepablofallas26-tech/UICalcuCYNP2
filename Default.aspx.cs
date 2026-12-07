@@ -6,7 +6,7 @@ namespace UICalcu
     {
         protected void Page_Load(object remitente, EventArgs argumentos)
         {
-            Response.Redirect("Inicio.aspx", false);
+            Response.Redirect("Vistas/Inicio.aspx", false);
             Context.ApplicationInstance.CompleteRequest();
         }
     }

@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>UICalcu | Conversión de bases</title>
-    <link href="Estilos/Estilos.css" rel="stylesheet" />
+    <link href="../Estilos/Estilos.css" rel="stylesheet" />
 </head>
 <body>
     <form id="frmCalculadora" runat="server" class="pagina">
@@ -15,7 +15,7 @@
                 <h1>Calculadora de conversión de bases</h1>
                 <p>Seleccione una operación, digite el valor y obtenga el resultado desde el API.</p>
             </div>
-            <asp:HyperLink ID="lnkCrearHistorial" runat="server" NavigateUrl="~/CrearHistorial.aspx" CssClass="boton secundario">Registrar historial</asp:HyperLink>
+            <asp:HyperLink ID="lnkCrearHistorial" runat="server" NavigateUrl="~/Vistas/CrearHistorial.aspx" CssClass="boton secundario">Registrar historial</asp:HyperLink>
         </header>
 
         <main class="contenido">

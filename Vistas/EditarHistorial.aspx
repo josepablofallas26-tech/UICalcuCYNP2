@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>UICalcu | Editar historial</title>
-    <link href="Estilos/Estilos.css" rel="stylesheet" />
+    <link href="../Estilos/Estilos.css" rel="stylesheet" />
 </head>
 <body>
     <form id="frmEditarHistorial" runat="server" class="pagina">
