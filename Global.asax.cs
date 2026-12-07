@@ -9,7 +9,7 @@ namespace UICalcu
     {
         protected void Application_Start(object remitente, EventArgs argumentos)
         {
-            IniciadorApi.AsegurarApiIniciada();
+            IniciadorApi.IniciarApiEnSegundoPlano();
         }
 
         protected void Application_Error(object remitente, EventArgs argumentos)

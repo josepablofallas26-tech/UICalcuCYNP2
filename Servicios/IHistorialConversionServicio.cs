@@ -13,5 +13,6 @@ namespace UICalcu.Servicios
         Task<HistorialConversion> CrearAsync(HistorialConversion historialConversion);
         Task<HistorialConversion> ActualizarAsync(HistorialConversion historialConversion);
         Task EliminarAsync(int idHistorialConversion);
+        Task<IReadOnlyList<HistorialConversion>> BuscarPorTipoAsync(string tipoConversion);
     }
 }

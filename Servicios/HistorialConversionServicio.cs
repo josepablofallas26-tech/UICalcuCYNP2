@@ -10,67 +10,93 @@ using UICalcu.Modelos;
 
 namespace UICalcu.Servicios
 {
-    /// <summary>Implementa la comunicación asíncrona entre Web Forms y el API.</summary>
+    /// <summary>Implementa la comunicación asíncrona y reutilizable entre Web Forms y el API.</summary>
     public class HistorialConversionServicio : IHistorialConversionServicio
     {
-        private readonly HttpClient clienteHttp;
+        private static readonly Lazy<HttpClient> ClienteHttp = new Lazy<HttpClient>(CrearClienteHttp);
 
-        public HistorialConversionServicio()
+        public async Task<ResultadoConversion> ConvertirAsync(string rutaConversion, string valorEntrada)
+        {
+            var valorCodificado = WebUtility.UrlEncode(valorEntrada.Trim());
+            using (var respuesta = await EnviarAsync(() => ClienteHttp.Value.GetAsync("api/conversiones/" + rutaConversion + "/" + valorCodificado)))
+            {
+                return await DeserializarAsync<ResultadoConversion>(respuesta);
+            }
+        }
+
+        public async Task<IReadOnlyList<HistorialConversion>> ObtenerTodosAsync()
+        {
+            using (var respuesta = await EnviarAsync(() => ClienteHttp.Value.GetAsync("api/conversiones/historial")))
+            {
+                return await DeserializarListaAsync(respuesta);
+            }
+        }
+
+        public async Task<HistorialConversion> ObtenerPorIdAsync(int idHistorialConversion)
+        {
+            using (var respuesta = await EnviarAsync(() => ClienteHttp.Value.GetAsync("api/conversiones/historial/" + idHistorialConversion)))
+            {
+                return await DeserializarAsync<HistorialConversion>(respuesta);
+            }
+        }
+
+        public async Task<HistorialConversion> CrearAsync(HistorialConversion historialConversion)
+        {
+            using (var contenido = CrearContenido(historialConversion))
+            using (var respuesta = await EnviarAsync(() => ClienteHttp.Value.PostAsync("api/conversiones/historial", contenido)))
+            {
+                return await DeserializarAsync<HistorialConversion>(respuesta);
+            }
+        }
+
+        public async Task<HistorialConversion> ActualizarAsync(HistorialConversion historialConversion)
+        {
+            using (var contenido = CrearContenido(historialConversion))
+            using (var respuesta = await EnviarAsync(() => ClienteHttp.Value.PutAsync("api/conversiones/historial/" + historialConversion.IdHistorialConversion, contenido)))
+            {
+                return await DeserializarAsync<HistorialConversion>(respuesta);
+            }
+        }
+
+        public async Task EliminarAsync(int idHistorialConversion)
+        {
+            using (var respuesta = await EnviarAsync(() => ClienteHttp.Value.DeleteAsync("api/conversiones/historial/" + idHistorialConversion)))
+            {
+            }
+        }
+
+        public async Task<IReadOnlyList<HistorialConversion>> BuscarPorTipoAsync(string tipoConversion)
+        {
+            if (string.IsNullOrWhiteSpace(tipoConversion))
+            {
+                return await ObtenerTodosAsync();
+            }
+
+            var tipoCodificado = WebUtility.UrlEncode(tipoConversion.Trim());
+            using (var respuesta = await EnviarAsync(() => ClienteHttp.Value.GetAsync("api/conversiones/historial/tipo/" + tipoCodificado)))
+            {
+                return await DeserializarListaAsync(respuesta);
+            }
+        }
+
+        private static HttpClient CrearClienteHttp()
         {
             var direccionApi = ConfigurationManager.AppSettings["UrlApi"];
-
             if (string.IsNullOrWhiteSpace(direccionApi))
             {
                 throw new ConfigurationErrorsException("Debe configurar UrlApi en Web.config.");
             }
 
-            clienteHttp = new HttpClient
+            return new HttpClient
             {
                 BaseAddress = new Uri(direccionApi),
-                Timeout = TimeSpan.FromSeconds(20)
+                Timeout = TimeSpan.FromSeconds(30)
             };
         }
 
-        public async Task<ResultadoConversion> ConvertirAsync(string rutaConversion, string valorEntrada)
+        private static async Task<HttpResponseMessage> EnviarAsync(Func<Task<HttpResponseMessage>> enviarSolicitud)
         {
-            var valorCodificado = WebUtility.UrlEncode(valorEntrada.Trim());
-            var respuesta = await EnviarAsync(() => clienteHttp.GetAsync("api/conversiones/" + rutaConversion + "/" + valorCodificado));
-            return await DeserializarAsync<ResultadoConversion>(respuesta);
-        }
-
-        public async Task<IReadOnlyList<HistorialConversion>> ObtenerTodosAsync()
-        {
-            var respuesta = await EnviarAsync(() => clienteHttp.GetAsync("api/conversiones/historial"));
-            return await DeserializarListaAsync(respuesta);
-        }
-
-        public async Task<HistorialConversion> ObtenerPorIdAsync(int idHistorialConversion)
-        {
-            var respuesta = await EnviarAsync(() => clienteHttp.GetAsync("api/conversiones/historial/" + idHistorialConversion));
-            return await DeserializarAsync<HistorialConversion>(respuesta);
-        }
-
-        public async Task<HistorialConversion> CrearAsync(HistorialConversion historialConversion)
-        {
-            var contenido = CrearContenido(historialConversion);
-            var respuesta = await EnviarAsync(() => clienteHttp.PostAsync("api/conversiones/historial", contenido));
-            return await DeserializarAsync<HistorialConversion>(respuesta);
-        }
-
-        public async Task<HistorialConversion> ActualizarAsync(HistorialConversion historialConversion)
-        {
-            var contenido = CrearContenido(historialConversion);
-            var respuesta = await EnviarAsync(() => clienteHttp.PutAsync("api/conversiones/historial/" + historialConversion.IdHistorialConversion, contenido));
-            return await DeserializarAsync<HistorialConversion>(respuesta);
-        }
-
-        public async Task EliminarAsync(int idHistorialConversion)
-        {
-            await EnviarAsync(() => clienteHttp.DeleteAsync("api/conversiones/historial/" + idHistorialConversion));
-        }
-
-        private async Task<HttpResponseMessage> EnviarAsync(Func<Task<HttpResponseMessage>> enviarSolicitud)
-        {
+            await IniciadorApi.AsegurarApiDisponibleAsync();
             HttpResponseMessage respuesta;
 
             try
@@ -79,15 +105,16 @@ namespace UICalcu.Servicios
             }
             catch (HttpRequestException)
             {
-                IniciadorApi.AsegurarApiIniciada();
-                await Task.Delay(1500);
+                await IniciadorApi.AsegurarApiDisponibleAsync();
                 respuesta = await enviarSolicitud();
             }
 
             if (!respuesta.IsSuccessStatusCode)
             {
+                var codigoEstado = (int)respuesta.StatusCode;
                 var detalle = await respuesta.Content.ReadAsStringAsync();
-                throw new InvalidOperationException("El API respondió con el estado " + (int)respuesta.StatusCode + ". " + detalle);
+                respuesta.Dispose();
+                throw new InvalidOperationException("El API respondió con el estado " + codigoEstado + ". " + detalle);
             }
 
             return respuesta;
@@ -103,7 +130,6 @@ namespace UICalcu.Servicios
         {
             var contenidoJson = await respuesta.Content.ReadAsStringAsync();
             var resultado = JsonConvert.DeserializeObject<T>(contenidoJson);
-
             if (resultado == null)
             {
                 throw new InvalidOperationException("El API devolvió una respuesta vacía.");

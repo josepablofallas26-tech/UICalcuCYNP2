@@ -63,6 +63,20 @@ namespace UICalcu
             }
         }
 
+        protected async void btnBuscarTipo_Click(object remitente, EventArgs argumentos)
+        {
+            try
+            {
+                gvHistorial.DataSource = await servicioHistorial.BuscarPorTipoAsync(txtBuscarTipo.Text);
+                gvHistorial.DataBind();
+                MostrarMensaje(string.IsNullOrWhiteSpace(txtBuscarTipo.Text) ? "Se muestra el historial completo." : "Búsqueda realizada correctamente.", false);
+            }
+            catch (Exception excepcion)
+            {
+                MostrarMensaje("No se pudo buscar el historial. " + excepcion.Message, true);
+            }
+        }
+
         private async Task CargarHistorialAsync()
         {
             try

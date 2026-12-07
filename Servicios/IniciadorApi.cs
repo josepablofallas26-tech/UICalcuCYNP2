@@ -3,59 +3,119 @@ using System.Configuration;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 
 namespace UICalcu.Servicios
 {
-    /// <summary>Permite ejecutar la interfaz desde Visual Studio y levantar el API local si aún no existe.</summary>
+    /// <summary>Inicia el API local y espera su endpoint de salud antes de usarlo.</summary>
     public static class IniciadorApi
     {
-        private static readonly object Candado = new object();
-        private static bool intentoRealizado;
+        private static readonly SemaphoreSlim CandadoInicio = new SemaphoreSlim(1, 1);
+        private static Process procesoApi;
 
-        public static void AsegurarApiIniciada()
+        public static void IniciarApiEnSegundoPlano()
         {
-            lock (Candado)
+            Task.Run(async () =>
             {
-                if (intentoRealizado || ApiDisponible())
+                try
+                {
+                    await AsegurarApiDisponibleAsync();
+                }
+                catch (Exception excepcion)
+                {
+                    Trace.TraceError("No se pudo iniciar APICalcu automáticamente: " + excepcion);
+                }
+            });
+        }
+
+        public static async Task AsegurarApiDisponibleAsync()
+        {
+            if (await ApiDisponibleAsync())
+            {
+                return;
+            }
+
+            await CandadoInicio.WaitAsync();
+            try
+            {
+                if (await ApiDisponibleAsync())
                 {
                     return;
                 }
 
-                intentoRealizado = true;
-                var rutaProyectoUi = HttpRuntime.AppDomainAppPath;
-                var configuracion = HttpContext.Current == null ? "Debug" : HttpContext.Current.IsDebuggingEnabled ? "Debug" : "Release";
-                var rutaApi = Path.GetFullPath(Path.Combine(
-                    rutaProyectoUi,
-                    "..",
-                    "APICalcu",
-                    "bin",
-                    configuracion,
-                    "net10.0",
-                    "APICalcu.exe"));
+                IniciarProcesoApiSiEsNecesario();
 
-                if (!File.Exists(rutaApi))
+                for (var intento = 1; intento <= 40; intento++)
                 {
-                    return;
+                    await Task.Delay(500);
+                    if (await ApiDisponibleAsync())
+                    {
+                        return;
+                    }
                 }
 
-                var informacionInicio = new ProcessStartInfo
-                {
-                    FileName = rutaApi,
-                    WorkingDirectory = Path.GetDirectoryName(rutaApi),
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-
-                Process.Start(informacionInicio);
+                throw new InvalidOperationException("APICalcu no respondió en 20 segundos. Revise SQL Server LocalDB y el puerto 5059.");
+            }
+            finally
+            {
+                CandadoInicio.Release();
             }
         }
 
-        private static bool ApiDisponible()
+        private static void IniciarProcesoApiSiEsNecesario()
+        {
+            if (procesoApi != null && !procesoApi.HasExited)
+            {
+                return;
+            }
+
+            var rutaProyectoUi = HttpRuntime.AppDomainAppPath;
+            var configuracionPreferida = HttpContext.Current == null || HttpContext.Current.IsDebuggingEnabled ? "Debug" : "Release";
+            var rutaApi = ConstruirRutaApi(rutaProyectoUi, configuracionPreferida);
+
+            if (!File.Exists(rutaApi))
+            {
+                var configuracionAlterna = configuracionPreferida == "Debug" ? "Release" : "Debug";
+                rutaApi = ConstruirRutaApi(rutaProyectoUi, configuracionAlterna);
+            }
+
+            if (!File.Exists(rutaApi))
+            {
+                throw new FileNotFoundException("No se encontró APICalcu compilado. Compile la solución antes de iniciar UICalcu.", rutaApi);
+            }
+
+            var informacionInicio = new ProcessStartInfo
+            {
+                FileName = rutaApi,
+                WorkingDirectory = Path.GetDirectoryName(rutaApi),
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            procesoApi = Process.Start(informacionInicio);
+            if (procesoApi == null)
+            {
+                throw new InvalidOperationException("No se pudo iniciar el proceso APICalcu.");
+            }
+        }
+
+        private static string ConstruirRutaApi(string rutaProyectoUi, string configuracion)
+        {
+            return Path.GetFullPath(Path.Combine(
+                rutaProyectoUi,
+                "..",
+                "APICalcu",
+                "bin",
+                configuracion,
+                "net10.0",
+                "APICalcu.exe"));
+        }
+
+        private static async Task<bool> ApiDisponibleAsync()
         {
             var direccionApi = ConfigurationManager.AppSettings["UrlApi"];
-
             if (string.IsNullOrWhiteSpace(direccionApi))
             {
                 return false;
@@ -63,9 +123,9 @@ namespace UICalcu.Servicios
 
             try
             {
-                using (var cliente = new HttpClient { Timeout = TimeSpan.FromSeconds(1) })
+                using (var cliente = new HttpClient { Timeout = TimeSpan.FromSeconds(2) })
+                using (var respuesta = await cliente.GetAsync(new Uri(new Uri(direccionApi), "api/salud")))
                 {
-                    var respuesta = cliente.GetAsync(new Uri(new Uri(direccionApi), "api/salud")).GetAwaiter().GetResult();
                     return respuesta.IsSuccessStatusCode;
                 }
             }
@@ -74,6 +134,10 @@ namespace UICalcu.Servicios
                 return false;
             }
             catch (TaskCanceledException)
+            {
+                return false;
+            }
+            catch (UriFormatException)
             {
                 return false;
             }

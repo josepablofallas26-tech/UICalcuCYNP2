@@ -58,6 +58,15 @@
                         <p>Las operaciones se registran mediante los procedimientos almacenados del API.</p>
                     </div>
                 </div>
+                <div class="campos">
+                    <div class="campo">
+                        <asp:Label ID="lblBuscarTipo" runat="server" AssociatedControlID="txtBuscarTipo">Buscar por tipo</asp:Label>
+                        <asp:TextBox ID="txtBuscarTipo" runat="server" CssClass="entrada" MaxLength="100" placeholder="Ejemplo: Binario"></asp:TextBox>
+                    </div>
+                    <div class="campo campo-boton">
+                        <asp:Button ID="btnBuscarTipo" runat="server" Text="Buscar" CssClass="boton" CausesValidation="false" OnClick="btnBuscarTipo_Click" />
+                    </div>
+                </div>
                 <asp:GridView ID="gvHistorial" runat="server" AutoGenerateColumns="False" CssClass="tabla" GridLines="None" EmptyDataText="Aún no existen conversiones registradas." OnRowCommand="gvHistorial_RowCommand">
                     <Columns>
                         <asp:BoundField DataField="IdHistorialConversion" HeaderText="Id" />

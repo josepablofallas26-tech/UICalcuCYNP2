@@ -13,6 +13,9 @@ namespace UICalcu
         protected global::System.Web.UI.WebControls.Label lblMensaje;
         protected global::System.Web.UI.WebControls.Panel pnlResultado;
         protected global::System.Web.UI.WebControls.Label lblResultado;
+        protected global::System.Web.UI.WebControls.Label lblBuscarTipo;
+        protected global::System.Web.UI.WebControls.TextBox txtBuscarTipo;
+        protected global::System.Web.UI.WebControls.Button btnBuscarTipo;
         protected global::System.Web.UI.WebControls.GridView gvHistorial;
     }
 }
